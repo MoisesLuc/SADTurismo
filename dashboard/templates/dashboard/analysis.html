@@ -22,10 +22,28 @@
       <div>
         <p class="eyebrow">LG TURISMO</p>
         <h1>Análise sazonal</h1>
+        {% if available_years %}
+          <form
+            class="year-selector"
+            action="{% url 'dashboard:analysis' %}"
+            method="get"
+          >
+            <label for="analysis-year">Ano dos gráficos históricos</label>
+            <div class="year-select-wrap">
+              <select class="year-select" id="analysis-year" name="ano">
+                {% for year in available_years %}
+                  <option value="{{ year }}" {% if year == selected_year %}selected{% endif %}>
+                    {{ year }}
+                  </option>
+                {% endfor %}
+              </select>
+            </div>
+            <noscript>
+              <button class="button button-quiet" type="submit">Exibir ano</button>
+            </noscript>
+          </form>
+        {% endif %}
       </div>
-      {% if latest_year %}
-        <span class="year-badge">{{ latest_year }}</span>
-      {% endif %}
     </div>
 
     {% if data_error %}
@@ -61,5 +79,6 @@
       </section>
     {% endif %}
   </main>
+  <script src="{% static 'dashboard/analysis.js' %}" defer></script>
 </body>
 </html>

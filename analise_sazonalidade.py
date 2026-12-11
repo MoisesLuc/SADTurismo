@@ -28,14 +28,14 @@ def main():
         type=Path,
         help=(
             "Um ou mais CSVs anuais, ou uma pasta contendo os CSVs "
-            "(padrão: todos os CSVs na pasta do projeto)."
+            "(padrão: todos os CSVs na pasta data do projeto)."
         ),
     )
     args = parser.parse_args()
 
     try:
-        project_folder = Path(__file__).resolve().parent
-        csv_paths = find_csv_paths(args.csv_paths, project_folder)
+        data_folder = Path(__file__).resolve().parent / "data"
+        csv_paths = find_csv_paths(args.csv_paths, data_folder)
         yearly_data = read_yearly_data(csv_paths)
         forecast = forecast_next_three_months(yearly_data)
         latest_year = forecast["last_observed_period"][0]

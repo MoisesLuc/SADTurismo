@@ -395,13 +395,66 @@ a {
   letter-spacing: -0.045em;
 }
 
-.year-badge {
-  padding: 8px 14px;
-  border-radius: 999px;
-  color: var(--red);
-  background: rgba(181, 37, 39, 0.08);
-  font-size: 13px;
+.year-selector {
+  display: grid;
+  width: min(270px, 100%);
+  gap: 8px;
+  margin-top: 18px;
+  padding: 14px 16px;
+  border: 1px solid rgba(181, 37, 39, 0.16);
+  border-radius: 14px;
+  background: rgba(255, 255, 255, 0.82);
+  box-shadow: 0 8px 22px rgba(100, 53, 26, 0.07);
+}
+
+.year-selector label {
+  color: var(--ink);
+  font-size: 12px;
   font-weight: 700;
+}
+
+.year-select-wrap {
+  position: relative;
+}
+
+.year-select-wrap::after {
+  position: absolute;
+  top: calc(50% - 6px);
+  right: 17px;
+  width: 9px;
+  height: 9px;
+  border-right: 2px solid var(--orange-dark);
+  border-bottom: 2px solid var(--orange-dark);
+  content: "";
+  pointer-events: none;
+  transform: rotate(45deg);
+}
+
+.year-select {
+  width: 100%;
+  min-height: 50px;
+  padding: 0 44px 0 14px;
+  appearance: none;
+  border: 1px solid rgba(181, 37, 39, 0.26);
+  border-radius: 10px;
+  color: var(--red);
+  background: var(--paper);
+  box-shadow: 0 3px 8px rgba(100, 53, 26, 0.05);
+  font: inherit;
+  font-size: 18px;
+  font-weight: 800;
+  cursor: pointer;
+  transition: border-color 150ms ease, box-shadow 150ms ease;
+}
+
+.year-select:hover {
+  border-color: var(--orange-dark);
+  box-shadow: 0 5px 13px rgba(100, 53, 26, 0.1);
+}
+
+.year-select:focus-visible {
+  outline: 3px solid rgba(244, 123, 22, 0.35);
+  outline-offset: 3px;
 }
 
 .forecast-panel {

@@ -32,6 +32,10 @@ def home(request):
     return render(request, "dashboard/home.html")
 
 
+def _data_directory():
+    return Path(settings.BASE_DIR) / "data"
+
+
 def _find_csvs_for_year(folder, year):
     matching_paths = []
     for path in folder.glob("*.csv"):
@@ -56,10 +60,10 @@ def _find_csvs_for_year(folder, year):
 
 
 def _new_report_path(folder, year):
-    path = folder / f"relatorio_{year}.csv"
+    path = folder / f"Análise {year}.csv"
     suffix = 2
     while path.exists():
-        path = folder / f"relatorio_{year}_{suffix}.csv"
+        path = folder / f"Análise {year}_{suffix}.csv"
         suffix += 1
     return path
 
@@ -78,7 +82,8 @@ def upload_csv(request):
             status=400,
         )
 
-    folder = Path(settings.BASE_DIR)
+    folder = _data_directory()
+    folder.mkdir(parents=True, exist_ok=True)
     with tempfile.TemporaryDirectory(prefix=".upload-", dir=folder) as temp_dir:
         temp_path = Path(temp_dir) / "relatorio.csv"
         with temp_path.open("wb") as temp_file:
@@ -146,16 +151,24 @@ def figure_data_uri(figure):
     return f"data:image/png;base64,{encoded}"
 
 
-def build_analysis_context():
-    csv_paths = find_csv_paths([], Path(settings.BASE_DIR))
+def build_analysis_context(selected_year=None):
+    csv_paths = find_csv_paths([], _data_directory())
     yearly_data = read_yearly_data(csv_paths)
     forecast = forecast_next_three_months(yearly_data)
 
     latest_year = forecast["last_observed_period"][0]
+    available_years = sorted(
+        (year for year in yearly_data if year is not None),
+        reverse=True,
+    )
     if latest_year is None:
-        available_years = [year for year in yearly_data if year is not None]
         latest_year = max(available_years) if available_years else None
-    monthly = yearly_data[latest_year]
+    if selected_year is None:
+        selected_year = latest_year
+    elif selected_year not in yearly_data:
+        raise ValueError(f"O ano {selected_year} não foi encontrado nos relatórios.")
+
+    monthly = yearly_data[selected_year]
 
     forecast_rows = [
         {
@@ -190,6 +203,8 @@ def build_analysis_context():
 
     return {
         "latest_year": latest_year,
+        "selected_year": selected_year,
+        "available_years": available_years,
         "latest_month": latest_month_label,
         "forecast_rows": forecast_rows,
         "charts": charts,
@@ -203,7 +218,9 @@ def build_analysis_context():
 
 def analysis(request):
     try:
-        context = build_analysis_context()
+        year_parameter = request.GET.get("ano")
+        selected_year = int(year_parameter) if year_parameter else None
+        context = build_analysis_context(selected_year)
     except (OSError, UnicodeError, csv.Error, ValueError) as error:
         context = {"data_error": str(error)}
     return render(request, "dashboard/analysis.html", context)
