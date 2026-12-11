@@ -481,6 +481,71 @@ a {
   margin-top: 26px;
 }
 
+.about-content {
+  display: grid;
+  gap: 18px;
+}
+
+.about-card {
+  padding: clamp(20px, 4vw, 28px);
+  border: 1px solid var(--line);
+  border-radius: 18px;
+  background: var(--paper);
+  box-shadow: var(--shadow);
+}
+
+.about-card h2 {
+  margin: 0 0 12px;
+  color: var(--red);
+  font-size: 19px;
+}
+
+.about-card p {
+  max-width: 760px;
+  margin: 0;
+  color: var(--muted);
+  font-size: 14px;
+  line-height: 1.65;
+}
+
+.about-card p + p {
+  margin-top: 10px;
+}
+
+.about-credits {
+  display: grid;
+  gap: 16px;
+  margin: 0;
+}
+
+.about-credits > div {
+  display: grid;
+  gap: 4px;
+}
+
+.about-credits dt {
+  color: var(--ink);
+  font-size: 13px;
+  font-weight: 700;
+}
+
+.about-credits dd {
+  margin: 0;
+  color: var(--muted);
+  font-size: 14px;
+  line-height: 1.6;
+}
+
+.about-credits a {
+  color: var(--red);
+  font-weight: 650;
+  text-underline-offset: 3px;
+}
+
+.about-credits a:hover {
+  color: var(--orange-dark);
+}
+
 .site-header {
   display: flex;
   min-height: 76px;

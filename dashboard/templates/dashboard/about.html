@@ -1,0 +1,69 @@
+{% load static %}
+<!doctype html>
+<html lang="pt-br">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#fffaf0">
+  <title>Sobre | LG Turismo</title>
+  <link rel="stylesheet" href="{% static 'dashboard/style.css' %}">
+</head>
+<body class="guide-page">
+  <header class="site-header">
+    <a class="brand" href="{% url 'dashboard:home' %}" aria-label="LG Turismo, início">
+      <span class="brand-mark">LG</span>
+      <span class="brand-name">TURISMO <span>& EVENTOS</span></span>
+    </a>
+    <a class="button button-quiet" href="{% url 'dashboard:home' %}">Início</a>
+  </header>
+
+  <main class="guide-content">
+    <div class="guide-heading">
+      <p class="eyebrow">LG TURISMO</p>
+      <h1>Sobre</h1>
+    </div>
+
+    <div class="about-content">
+      <section class="about-card" aria-labelledby="about-system-title">
+        <h2 id="about-system-title">O sistema</h2>
+        <p>
+          Sistema de Apoio à Decisão desenvolvido em parceria com a LG Turismo.
+          Ele organiza os dados das viagens, apresenta gráficos por mês e ajuda
+          a acompanhar a média de passageiros por viagem.
+        </p>
+        <p>
+          Para estimar os próximos meses, o sistema usa um modelo sazonal
+          multiplicativo: considera padrões que se repetem em determinados meses
+          e a tendência observada nos dados históricos.
+        </p>
+      </section>
+
+      <section class="about-card" aria-labelledby="about-team-title">
+        <h2 id="about-team-title">Desenvolvimento</h2>
+        <dl class="about-credits">
+          <div>
+            <dt>Autor</dt>
+            <dd>
+              Moisés Lucena de Oliveira<br>
+              <a href="mailto:moisesbrats98@gmail.com">moisesbrats98@gmail.com</a>
+            </dd>
+          </div>
+          <div>
+            <dt>Professor orientador</dt>
+            <dd>
+              Flavius da Luz E Gorgônio<br>
+              <a href="mailto:flavius.gorgonio@ufrn.br">flavius.gorgonio@ufrn.br</a>
+            </dd>
+          </div>
+        </dl>
+      </section>
+    </div>
+
+    <div class="guide-footer">
+      <a class="button button-primary" href="{% url 'dashboard:home' %}">
+        Voltar ao início
+      </a>
+    </div>
+  </main>
+</body>
+</html>
