@@ -8,6 +8,7 @@ from funcoes_gerais import (
     SHORT_MONTHS,
     floor_value,
     format_average,
+    get_monthly_average,
 )
 
 
@@ -196,6 +197,112 @@ def plot_trips_and_average(monthly):
 
     add_axis_legend(ax, secondary_ax)
     fig.tight_layout(rect=(0, 0.05, 1, 0.92))
+    return fig
+
+
+def _plot_comparison_legend(ax, series_count):
+    ax.legend(
+        loc="upper center",
+        bbox_to_anchor=(0.5, 1.14),
+        ncol=min(4, series_count),
+        frameon=False,
+    )
+
+
+def _comparison_axes(years, months, y_label):
+    positions = list(range(len(months)))
+    width = 0.8 / len(years)
+    colors = plt.get_cmap("tab10").colors
+    fig, ax = plt.subplots(figsize=(12, 6))
+    ax.set_xticks(positions, [SHORT_MONTHS[MONTHS.index(month)] for month in months])
+    ax.set_ylabel(y_label)
+    ax.grid(axis="y", alpha=0.3)
+    ax.set_axisbelow(True)
+    return fig, ax, positions, width, colors
+
+
+def plot_comparison_passengers(yearly_data, years, months):
+    fig, ax, positions, width, colors = _comparison_axes(
+        years, months, "Passageiros"
+    )
+    passenger_values = []
+
+    for year_index, year in enumerate(years):
+        offset = (year_index - (len(years) - 1) / 2) * width
+        monthly = yearly_data[year]
+        passengers = [
+            monthly[month]["passengers"]
+            if monthly[month]["passenger_entries"]
+            else math.nan
+            for month in months
+        ]
+        color = colors[year_index % len(colors)]
+        bars = ax.bar(
+            [position + offset for position in positions],
+            passengers,
+            width=width * 0.9,
+            color=color,
+            label=str(year),
+        )
+        passenger_values.extend(passengers)
+
+        for bar, value in zip(bars, passengers):
+            if math.isfinite(value):
+                ax.annotate(
+                    str(floor_value(value)),
+                    (bar.get_x() + bar.get_width() / 2, value),
+                    xytext=(0, 3),
+                    textcoords="offset points",
+                    ha="center",
+                    fontsize=8,
+                    bbox=LABEL_BBOX,
+                )
+
+    set_padded_integer_axis(ax, passenger_values)
+    _plot_comparison_legend(ax, len(years))
+    fig.tight_layout(rect=(0, 0.05, 1, 0.88))
+    return fig
+
+
+def plot_comparison_average_passengers(yearly_data, years, months):
+    fig, ax, positions, width, colors = _comparison_axes(
+        years, months, "Passageiros por viagem (média)"
+    )
+    average_values = []
+
+    for year_index, year in enumerate(years):
+        offset = (year_index - (len(years) - 1) / 2) * width
+        monthly = yearly_data[year]
+        averages = []
+        for month in months:
+            average = get_monthly_average(monthly[month])
+            averages.append(average if average is not None else math.nan)
+
+        color = colors[year_index % len(colors)]
+        bars = ax.bar(
+            [position + offset for position in positions],
+            averages,
+            width=width * 0.9,
+            color=color,
+            label=str(year),
+        )
+        average_values.extend(averages)
+
+        for bar, value in zip(bars, averages):
+            if math.isfinite(value):
+                ax.annotate(
+                    format_average(value),
+                    (bar.get_x() + bar.get_width() / 2, value),
+                    xytext=(0, 3),
+                    textcoords="offset points",
+                    ha="center",
+                    fontsize=8,
+                    bbox=LABEL_BBOX,
+                )
+
+    set_padded_integer_axis(ax, average_values)
+    _plot_comparison_legend(ax, len(years))
+    fig.tight_layout(rect=(0, 0.05, 1, 0.88))
     return fig
 
 

@@ -22,52 +22,129 @@
       <div>
         <p class="eyebrow">LG TURISMO</p>
         <h1>Análise sazonal</h1>
-        {% if available_years %}
-          <form
-            class="year-selector"
-            action="{% url 'dashboard:analysis' %}"
-            method="get"
-          >
-            <label for="analysis-year">Ano dos gráficos históricos</label>
-            <div class="year-select-wrap">
-              <select class="year-select" id="analysis-year" name="ano">
-                {% for year in available_years %}
-                  <option value="{{ year }}" {% if year == selected_year %}selected{% endif %}>
-                    {{ year }}
-                  </option>
-                {% endfor %}
-              </select>
-            </div>
-            <noscript>
-              <button class="button button-quiet" type="submit">Exibir ano</button>
-            </noscript>
-          </form>
-        {% endif %}
       </div>
     </div>
 
+    {% if available_years %}
+      <form
+        class="analysis-controls"
+        action="{% url 'dashboard:analysis' %}"
+        method="get"
+        id="analysis-controls"
+      >
+        <div class="analysis-control-group">
+          <label for="analysis-year">Ano dos gráficos</label>
+          <div class="year-select-wrap">
+            <select class="year-select" id="analysis-year" name="ano">
+              {% for year in available_years %}
+                <option value="{{ year }}" {% if year == selected_year %}selected{% endif %}>
+                  {{ year }}
+                </option>
+              {% endfor %}
+            </select>
+          </div>
+        </div>
+
+        <div class="analysis-control-group">
+          <label for="comparison-mode">Análise comparativa</label>
+          <div class="year-select-wrap">
+            <select class="year-select comparison-mode" id="comparison-mode" name="comparacao">
+              <option value="single" {% if comparison_mode == "single" %}selected{% endif %}>
+                Sem comparação
+              </option>
+              <option value="annual" {% if comparison_mode == "annual" %}selected{% endif %}>
+                Comparação anual
+              </option>
+              <option value="monthly" {% if comparison_mode == "monthly" %}selected{% endif %}>
+                Comparação mensal
+              </option>
+            </select>
+          </div>
+        </div>
+
+        <div
+          class="comparison-fields"
+          id="annual-fields"
+          {% if comparison_mode != "annual" %}hidden{% endif %}
+        >
+          <label for="annual-start">De</label>
+          <select class="comparison-select" id="annual-start" name="ano_inicio_anual">
+            {% for year in available_years %}
+              <option value="{{ year }}" {% if year == start_year %}selected{% endif %}>
+                {{ year }}
+              </option>
+            {% endfor %}
+          </select>
+          <label for="annual-end">Até</label>
+          <select class="comparison-select" id="annual-end" name="ano_fim_anual">
+            {% for year in available_years %}
+              <option value="{{ year }}" {% if year == end_year %}selected{% endif %}>
+                {{ year }}
+              </option>
+            {% endfor %}
+          </select>
+        </div>
+
+        <div
+          class="comparison-fields monthly-fields"
+          id="monthly-fields"
+          {% if comparison_mode != "monthly" %}hidden{% endif %}
+        >
+          <label for="comparison-month">Mês</label>
+          <select class="comparison-select" id="comparison-month" name="mes">
+            {% for month in months %}
+              <option value="{{ month }}" {% if month == selected_month %}selected{% endif %}>
+                {{ month }}
+              </option>
+            {% endfor %}
+          </select>
+          <label for="monthly-start">De</label>
+          <select class="comparison-select" id="monthly-start" name="ano_inicio_mensal">
+            {% for year in available_years %}
+              <option value="{{ year }}" {% if year == start_year %}selected{% endif %}>
+                {{ year }}
+              </option>
+            {% endfor %}
+          </select>
+          <label for="monthly-end">Até</label>
+          <select class="comparison-select" id="monthly-end" name="ano_fim_mensal">
+            {% for year in available_years %}
+              <option value="{{ year }}" {% if year == end_year %}selected{% endif %}>
+                {{ year }}
+              </option>
+            {% endfor %}
+          </select>
+        </div>
+
+        <button class="button button-quiet comparison-submit" type="submit">
+          Aplicar
+        </button>
+      </form>
+    {% endif %}
     {% if data_error %}
       <section class="notice notice-error" role="alert">
         Não foi possível carregar os dados: {{ data_error }}
       </section>
     {% else %}
-      <section class="forecast-panel" aria-labelledby="forecast-title">
-        <div>
-          <p class="eyebrow">PREVISÃO DOS PRÓXIMOS TRÊS MESES</p>
-          {% if forecast_rows %}
-          <h2 id="forecast-title">A partir de {{ forecast_rows.0.month }} de {{ forecast_rows.0.year }}</h2>
-          {% endif %}
-        </div>
-        <div class="forecast-values">
-          {% for item in forecast_rows %}
-            <div class="forecast-item">
-              <span>{{ item.month }}{% if item.year %} {{ item.year }}{% endif %}</span>
-              <strong>{{ item.average }}</strong>
-              <small>Passageiros por viagem</small>
-            </div>
-          {% endfor %}
-        </div>
-      </section>
+      {% if show_forecast %}
+        <section class="forecast-panel" aria-labelledby="forecast-title">
+          <div>
+            <p class="eyebrow">PREVISÃO DOS PRÓXIMOS TRÊS MESES</p>
+            {% if forecast_rows %}
+              <h2 id="forecast-title">A partir de {{ forecast_rows.0.month }} de {{ forecast_rows.0.year }}</h2>
+            {% endif %}
+          </div>
+          <div class="forecast-values">
+            {% for item in forecast_rows %}
+              <div class="forecast-item">
+                <span>{{ item.month }}{% if item.year %} {{ item.year }}{% endif %}</span>
+                <strong>{{ item.average }}</strong>
+                <small>Passageiros por viagem</small>
+              </div>
+            {% endfor %}
+          </div>
+        </section>
+      {% endif %}
 
       <section class="chart-grid" aria-label="Gráficos da análise sazonal">
         {% for chart in charts %}

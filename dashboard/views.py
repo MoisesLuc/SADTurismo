@@ -17,6 +17,8 @@ from vercel.blob import BlobError
 
 from apresentacao import (
     plot_forecast,
+    plot_comparison_average_passengers,
+    plot_comparison_passengers,
     plot_passengers_and_trips,
     plot_trips_and_average,
 )
@@ -29,9 +31,10 @@ from dashboard.report_storage import (
 )
 from dados_csv import read_yearly_data
 from funcoes_gerais import (
+    MONTHS,
     floor_value,
     forecast_next_three_months,
-    get_monthly_average,
+    find_latest_period,
 )
 
 
@@ -197,75 +200,171 @@ def figure_data_uri(figure):
     return f"data:image/png;base64,{encoded}"
 
 
-def build_analysis_context(selected_year=None):
+def build_analysis_context(
+    selected_year=None,
+    comparison_mode="single",
+    start_year=None,
+    end_year=None,
+    selected_month=None,
+):
     yearly_data = load_yearly_data()
-    forecast = forecast_next_three_months(yearly_data)
-
-    latest_year = forecast["last_observed_period"][0]
     available_years = sorted(
         (year for year in yearly_data if year is not None),
         reverse=True,
     )
-    if latest_year is None:
-        latest_year = max(available_years) if available_years else None
+    latest_period = find_latest_period(yearly_data)
+    latest_year = latest_period[0]
+    if latest_year is None and available_years:
+        latest_year = max(available_years)
     if selected_year is None:
         selected_year = latest_year
     elif selected_year not in yearly_data:
         raise ValueError(f"O ano {selected_year} não foi encontrado nos relatórios.")
 
-    monthly = yearly_data[selected_year]
+    if comparison_mode not in {"single", "annual", "monthly"}:
+        raise ValueError("Tipo de comparação inválido.")
 
-    forecast_rows = [
-        {
-            "year": year,
-            "month": month,
-            "average": floor_value(average),
-        }
-        for (year, month), average in forecast["months"].items()
+    ascending_years = sorted(available_years)
+    if start_year is None:
+        start_year = ascending_years[0]
+    elif start_year not in yearly_data:
+        raise ValueError(f"O ano inicial {start_year} não foi encontrado.")
+    if end_year is None:
+        end_year = ascending_years[-1]
+    elif end_year not in yearly_data:
+        raise ValueError(f"O ano final {end_year} não foi encontrado.")
+    if start_year > end_year:
+        raise ValueError("O ano inicial precisa ser menor ou igual ao ano final.")
+    comparison_years = [
+        year for year in ascending_years if start_year <= year <= end_year
     ]
-    latest_period_year, latest_month = forecast["last_observed_period"]
+
+    if selected_month is None:
+        selected_month = MONTHS[0]
+    elif selected_month not in MONTHS:
+        raise ValueError(f"O mês {selected_month!r} não é válido.")
+
+    show_forecast = (
+        comparison_mode == "single" and selected_year == latest_year
+    )
+    forecast = forecast_next_three_months(yearly_data) if show_forecast else None
+    forecast_rows = (
+        [
+            {
+                "year": year,
+                "month": month,
+                "average": floor_value(average),
+            }
+            for (year, month), average in forecast["months"].items()
+        ]
+        if forecast is not None
+        else []
+    )
+    latest_period_year, latest_month = latest_period
     latest_month_label = latest_month
     if latest_period_year is not None:
         latest_month_label = f"{latest_month} de {latest_period_year}"
 
-    charts = [
-        {
-            "title": "Passageiros e viagens por mês",
-            "image": figure_data_uri(plot_passengers_and_trips(monthly)),
-            "alt": "Gráfico mensal com passageiros em colunas e viagens em linha",
-        },
-        {
-            "title": "Viagens e média de passageiros por viagem",
-            "image": figure_data_uri(plot_trips_and_average(monthly)),
-            "alt": "Gráfico mensal com viagens em colunas e média de passageiros por viagem em linha",
-        },
-        {
-            "title": "Previsão dos próximos 3 meses",
-            "image": figure_data_uri(plot_forecast(forecast)),
-            "alt": "Gráfico da previsão da média de passageiros por viagem",
-        },
-    ]
+    if comparison_mode == "single":
+        monthly = yearly_data[selected_year]
+        charts = [
+            {
+                "title": "Passageiros e viagens por mês",
+                "image": figure_data_uri(plot_passengers_and_trips(monthly)),
+                "alt": "Gráfico mensal com passageiros em colunas e viagens em linha",
+            },
+            {
+                "title": "Viagens e média de passageiros por viagem",
+                "image": figure_data_uri(plot_trips_and_average(monthly)),
+                "alt": "Gráfico mensal com viagens em colunas e média de passageiros por viagem em linha",
+            },
+        ]
+        if forecast is not None:
+            charts.append(
+                {
+                    "title": "Previsão dos próximos 3 meses",
+                    "image": figure_data_uri(plot_forecast(forecast)),
+                    "alt": "Gráfico da previsão da média de passageiros por viagem",
+                }
+            )
+    else:
+        comparison_months = (
+            MONTHS if comparison_mode == "annual" else (selected_month,)
+        )
+        comparison_period = "por mês" if comparison_mode == "annual" else f"em {selected_month}"
+        compared_years_label = f"{start_year}–{end_year}"
+        charts = [
+            {
+                "title": f"Passageiros {comparison_period} ({compared_years_label})",
+                "image": figure_data_uri(
+                    plot_comparison_passengers(
+                        yearly_data,
+                        comparison_years,
+                        comparison_months,
+                    )
+                ),
+                "alt": (
+                    "Gráfico comparativo de passageiros em colunas agrupadas por ano"
+                ),
+            },
+            {
+                "title": f"Média de passageiros por viagem {comparison_period} ({compared_years_label})",
+                "image": figure_data_uri(
+                    plot_comparison_average_passengers(
+                        yearly_data,
+                        comparison_years,
+                        comparison_months,
+                    )
+                ),
+                "alt": (
+                    "Gráfico comparativo da média de passageiros por viagem em colunas agrupadas por ano"
+                ),
+            },
+        ]
 
     return {
         "latest_year": latest_year,
         "selected_year": selected_year,
         "available_years": available_years,
+        "comparison_mode": comparison_mode,
+        "start_year": start_year,
+        "end_year": end_year,
+        "comparison_years": comparison_years,
+        "selected_month": selected_month,
+        "months": MONTHS,
+        "show_forecast": show_forecast,
         "latest_month": latest_month_label,
         "forecast_rows": forecast_rows,
         "charts": charts,
         "skipped_periods": [
             f"{month} {year}" if year is not None else month
-            for year, month in forecast["skipped_periods"]
+            for year, month in (forecast["skipped_periods"] if forecast else [])
         ],
-        "has_limited_history": forecast["cycle_count"] < 2,
+        "has_limited_history": forecast["cycle_count"] < 2 if forecast else False,
     }
 
 
 def analysis(request):
     try:
-        year_parameter = request.GET.get("ano")
-        selected_year = int(year_parameter) if year_parameter else None
-        context = build_analysis_context(selected_year)
+        def request_year(parameter):
+            value = request.GET.get(parameter)
+            return int(value) if value else None
+
+        context = build_analysis_context(
+            selected_year=request_year("ano"),
+            comparison_mode=request.GET.get("comparacao", "single"),
+            start_year=request_year(
+                "ano_inicio_anual"
+                if request.GET.get("comparacao") == "annual"
+                else "ano_inicio_mensal"
+            ),
+            end_year=request_year(
+                "ano_fim_anual"
+                if request.GET.get("comparacao") == "annual"
+                else "ano_fim_mensal"
+            ),
+            selected_month=request.GET.get("mes"),
+        )
     except (BlobError, OSError, UnicodeError, csv.Error, ValueError) as error:
         context = {"data_error": str(error)}
     return render(request, "dashboard/analysis.html", context)
