@@ -57,7 +57,15 @@
         },
         body: formData,
       });
-      const result = await response.json();
+      const responseBody = await response.text();
+      let result;
+      try {
+        result = JSON.parse(responseBody);
+      } catch {
+        throw new Error(
+          `Resposta inesperada do servidor (HTTP ${response.status}).`,
+        );
+      }
 
       if (result.duplicate) {
         replaceMessage.textContent =

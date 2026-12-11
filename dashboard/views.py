@@ -10,17 +10,24 @@ import matplotlib
 matplotlib.use("Agg")
 
 import matplotlib.pyplot as plt
-from django.conf import settings
 from django.http import JsonResponse
 from django.shortcuts import render
 from django.views.decorators.http import require_POST
+from vercel.blob import BlobError
 
 from apresentacao import (
     plot_forecast,
     plot_passengers_and_trips,
     plot_trips_and_average,
 )
-from dados_csv import find_csv_paths, read_yearly_data
+from dashboard.report_storage import (
+    data_directory,
+    list_blob_reports,
+    load_yearly_data,
+    save_blob_report,
+    uses_vercel_blob,
+)
+from dados_csv import read_yearly_data
 from funcoes_gerais import (
     floor_value,
     forecast_next_three_months,
@@ -30,10 +37,6 @@ from funcoes_gerais import (
 
 def home(request):
     return render(request, "dashboard/home.html")
-
-
-def _data_directory():
-    return Path(settings.BASE_DIR) / "data"
 
 
 def _find_csvs_for_year(folder, year):
@@ -82,9 +85,19 @@ def upload_csv(request):
             status=400,
         )
 
-    folder = _data_directory()
-    folder.mkdir(parents=True, exist_ok=True)
-    with tempfile.TemporaryDirectory(prefix=".upload-", dir=folder) as temp_dir:
+    try:
+        blob_storage = uses_vercel_blob()
+    except ValueError as error:
+        return JsonResponse({"error": str(error)}, status=500)
+
+    folder = data_directory()
+    if not blob_storage:
+        folder.mkdir(parents=True, exist_ok=True)
+    temp_parent = None if blob_storage else folder
+    with tempfile.TemporaryDirectory(
+        prefix=".upload-",
+        dir=temp_parent,
+    ) as temp_dir:
         temp_path = Path(temp_dir) / "relatorio.csv"
         with temp_path.open("wb") as temp_file:
             for chunk in uploaded_file.chunks():
@@ -108,15 +121,26 @@ def upload_csv(request):
 
         year = next(iter(uploaded_years))
         try:
-            matching_paths = _find_csvs_for_year(folder, year)
-        except (UnicodeError, csv.Error, ValueError) as error:
+            matching_paths = (
+                _find_csvs_for_year(folder, year)
+                if folder.is_dir()
+                else []
+            )
+            blob_reports = list_blob_reports() if blob_storage else {}
+        except BlobError as error:
+            return JsonResponse(
+                {"error": f"Não foi possível acessar o armazenamento Vercel Blob: {error}"},
+                status=503,
+            )
+        except (OSError, UnicodeError, csv.Error, ValueError) as error:
             return JsonResponse(
                 {"error": f"Não foi possível verificar os relatórios existentes: {error}"},
                 status=409,
             )
 
         replace_existing = request.POST.get("replace") == "true"
-        if matching_paths and not replace_existing:
+        has_conflict = bool(matching_paths) or year in blob_reports
+        if has_conflict and not replace_existing:
             return JsonResponse(
                 {
                     "duplicate": True,
@@ -125,20 +149,34 @@ def upload_csv(request):
                 status=409,
             )
 
-        destination = (
-            matching_paths[0]
-            if matching_paths
-            else _new_report_path(folder, year)
-        )
-        os.replace(temp_path, destination)
-        for duplicate_path in matching_paths[1:]:
-            duplicate_path.unlink()
+        try:
+            if blob_storage:
+                save_blob_report(temp_path, year, replace_existing)
+            else:
+                destination = (
+                    matching_paths[0]
+                    if matching_paths
+                    else _new_report_path(folder, year)
+                )
+                os.replace(temp_path, destination)
+                for duplicate_path in matching_paths[1:]:
+                    duplicate_path.unlink()
+        except BlobError as error:
+            return JsonResponse(
+                {"error": f"Não foi possível salvar o relatório no Vercel Blob: {error}"},
+                status=503,
+            )
+        except OSError as error:
+            return JsonResponse(
+                {"error": f"Não foi possível salvar o relatório: {error}"},
+                status=500,
+            )
 
     return JsonResponse(
         {
             "success": True,
             "year": year,
-            "replaced": bool(matching_paths),
+            "replaced": has_conflict,
         }
     )
 
@@ -152,8 +190,7 @@ def figure_data_uri(figure):
 
 
 def build_analysis_context(selected_year=None):
-    csv_paths = find_csv_paths([], _data_directory())
-    yearly_data = read_yearly_data(csv_paths)
+    yearly_data = load_yearly_data()
     forecast = forecast_next_three_months(yearly_data)
 
     latest_year = forecast["last_observed_period"][0]
@@ -221,6 +258,6 @@ def analysis(request):
         year_parameter = request.GET.get("ano")
         selected_year = int(year_parameter) if year_parameter else None
         context = build_analysis_context(selected_year)
-    except (OSError, UnicodeError, csv.Error, ValueError) as error:
+    except (BlobError, OSError, UnicodeError, csv.Error, ValueError) as error:
         context = {"data_error": str(error)}
     return render(request, "dashboard/analysis.html", context)

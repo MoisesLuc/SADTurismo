@@ -8,7 +8,10 @@ SECRET_KEY = os.environ.get(
     "SAD_TURISMO_SECRET_KEY",
     "django-insecure-local-development-key-change-before-deployment",
 )
-DEBUG = os.environ.get("DJANGO_DEBUG", "true").lower() == "true"
+DEBUG = os.environ.get(
+    "DJANGO_DEBUG",
+    "false" if os.environ.get("VERCEL") == "1" else "true",
+).lower() == "true"
 ALLOWED_HOSTS = [
     host.strip()
     for host in os.environ.get(
