@@ -1,0 +1,63 @@
+{% load static %}
+<!doctype html>
+<html lang="pt-br">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#fffaf0">
+  <title>Análise sazonal | LG Turismo</title>
+  <link rel="stylesheet" href="{% static 'dashboard/style.css' %}">
+</head>
+<body class="analysis-page">
+  <header class="site-header">
+    <a class="brand" href="{% url 'dashboard:home' %}" aria-label="LG Turismo, início">
+      <span class="brand-mark">LG</span>
+      <span class="brand-name">TURISMO <span>& EVENTOS</span></span>
+    </a>
+    <a class="button button-quiet" href="{% url 'dashboard:home' %}">Início</a>
+  </header>
+
+  <main class="dashboard">
+    <div class="page-heading">
+      <div>
+        <p class="eyebrow">LG TURISMO</p>
+        <h1>Análise sazonal</h1>
+      </div>
+      {% if latest_year %}
+        <span class="year-badge">{{ latest_year }}</span>
+      {% endif %}
+    </div>
+
+    {% if data_error %}
+      <section class="notice notice-error" role="alert">
+        Não foi possível carregar os dados: {{ data_error }}
+      </section>
+    {% else %}
+      <section class="forecast-panel" aria-labelledby="forecast-title">
+        <div>
+          <p class="eyebrow">ÚLTIMO MÊS COM DADOS</p>
+          <h2 id="forecast-title">{{ latest_month }}</h2>
+        </div>
+        <div class="forecast-values">
+          {% for item in forecast_rows %}
+            <div class="forecast-item">
+              <span>{{ item.month }}{% if item.year %} {{ item.year }}{% endif %}</span>
+              <strong>{{ item.average }}</strong>
+              <small>Passageiros por viagem</small>
+            </div>
+          {% endfor %}
+        </div>
+      </section>
+
+      <section class="chart-grid" aria-label="Gráficos da análise sazonal">
+        {% for chart in charts %}
+          <article class="chart-card">
+            <h2>{{ chart.title }}</h2>
+            <img src="{{ chart.image }}" alt="{{ chart.alt }}">
+          </article>
+        {% endfor %}
+      </section>
+    {% endif %}
+  </main>
+</body>
+</html>

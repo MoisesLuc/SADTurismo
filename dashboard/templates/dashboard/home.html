@@ -1,0 +1,24 @@
+{% load static %}
+<!doctype html>
+<html lang="pt-br">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#fffaf0">
+  <title>Início | LG Turismo</title>
+  <link rel="stylesheet" href="{% static 'dashboard/style.css' %}">
+</head>
+<body class="home-page">
+  <main class="welcome">
+    <a class="brand brand-home" href="{% url 'dashboard:home' %}" aria-label="LG Turismo, início">
+      <span class="brand-mark">LG</span>
+      <span class="brand-name">TURISMO <span>& EVENTOS</span></span>
+    </a>
+    <h1>Bem-vinda</h1>
+    <a class="button button-primary" href="{% url 'dashboard:analysis' %}">
+      Acessar análise
+      <span aria-hidden="true">→</span>
+    </a>
+  </main>
+</body>
+</html>

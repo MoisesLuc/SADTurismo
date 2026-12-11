@@ -121,16 +121,7 @@ def plot_passengers_and_trips(monthly):
             ),
         )
 
-    ax.set_title("Análise sazonal por mês")
     add_axis_legend(ax, secondary_ax)
-    fig.text(
-        0.5,
-        0.015,
-        "Passageiros: total mensal informado. Viagens: linhas com dados no bloco do mês. "
-        "'s/d' = mês sem dado; meses vazios não são tratados como zero.",
-        ha="center",
-        fontsize=9,
-    )
     fig.tight_layout(rect=(0, 0.05, 1, 0.92))
     return fig
 
@@ -203,16 +194,7 @@ def plot_trips_and_average(monthly):
                 bbox=LABEL_BBOX,
             )
 
-    ax.set_title("Viagens e média de passageiros por viagem")
     add_axis_legend(ax, secondary_ax)
-    fig.text(
-        0.5,
-        0.015,
-        "Média = total mensal de passageiros informado ÷ viagens realizadas. "
-        "Meses vazios são tratados como dados ausentes, não como zero; sem dado não há média.",
-        ha="center",
-        fontsize=9,
-    )
     fig.tight_layout(rect=(0, 0.05, 1, 0.92))
     return fig
 
@@ -253,15 +235,7 @@ def plot_forecast(forecast):
             bbox=LABEL_BBOX,
         )
 
-    ax.set_title("Previsão multiplicativa da média de passageiros por viagem")
     ax.legend(loc="upper left", frameon=False)
-    fig.text(
-        0.5,
-        0.015,
-        "Estimativa exploratória; meses sem registros são tratados como dados ausentes.",
-        ha="center",
-        fontsize=9,
-    )
     fig.tight_layout(rect=(0, 0.05, 1, 0.92))
     return fig
 
