@@ -218,13 +218,12 @@ def plot_trips_and_average(monthly):
 
 
 def plot_forecast(forecast):
-    months = list(forecast["months"])
     labels = [
-        f"{SHORT_MONTHS[MONTHS.index(month)]}\n{forecast['year'] or 'próx. ano'}"
-        for month in months
+        f"{SHORT_MONTHS[MONTHS.index(month)]}\n{year or 'após dados'}"
+        for year, month in forecast["periods"]
     ]
-    positions = list(range(len(months)))
-    averages = [forecast["months"][month] for month in months]
+    positions = list(range(len(forecast["periods"])))
+    averages = [forecast["months"][period] for period in forecast["periods"]]
 
     fig, ax = plt.subplots(figsize=(9, 5))
     ax.plot(
@@ -269,25 +268,49 @@ def plot_forecast(forecast):
 
 def format_forecast(forecast):
     lines = []
-    if forecast["year"] is None:
-        lines.append("Previsão para os três primeiros meses do próximo ciclo anual:")
-    else:
-        lines.append(f"Previsão para os três primeiros meses de {forecast['year']}:")
+    last_year, last_month = forecast["last_observed_period"]
+    last_label = SHORT_MONTHS[MONTHS.index(last_month)]
+    if last_year is not None:
+        last_label = f"{last_label} de {last_year}"
+    lines.append(
+        f"Último mês com dados: {last_label}. Previsões para os próximos meses válidos:"
+    )
 
     lines.append(f"{'Mês':<18} {'Média prevista (passageiros/viagem)':>36}")
-    for month, average in forecast["months"].items():
-        label = f"{SHORT_MONTHS[MONTHS.index(month)]} {forecast['year'] or '(próx. ano)'}"
+    for (year, month), average in forecast["months"].items():
+        label = SHORT_MONTHS[MONTHS.index(month)]
+        if year is not None:
+            label = f"{label} {year}"
         lines.append(f"{label:<18} {floor_value(average):>36}")
+
+    if forecast["skipped_periods"]:
+        skipped_labels = []
+        for year, month in forecast["skipped_periods"]:
+            label = SHORT_MONTHS[MONTHS.index(month)]
+            if year is not None:
+                label = f"{label} {year}"
+            skipped_labels.append(label)
+        lines.append(
+            "Meses sem média histórica no ano de referência foram tratados como "
+            "sem viagens e pulados: "
+            + ", ".join(skipped_labels)
+            + "."
+        )
+    if len(forecast["periods"]) < forecast["requested_count"]:
+        lines.append(
+            f"Foram encontrados apenas {len(forecast['periods'])} mês(es) válidos "
+            f"de {forecast['requested_count']} solicitados."
+        )
 
     lines.append(f"Modelo: {forecast['model']['method']}.")
     if forecast["cycle_count"] < 2:
         lines.append(
-            "Atenção: há apenas um ciclo anual. A previsão repete o perfil observado "
-            "nos mesmos meses e não estima crescimento ou tendência."
+            "Atenção: há apenas um ano de histórico. A previsão não estima crescimento "
+            "ou tendência anual."
         )
     elif any(
         forecast["model"]["seasonal_observations"][month] < 2
-        for month in forecast["months"]
+        for _, month in forecast["periods"]
     ):
         lines.append(
             "Atenção: alguns índices sazonais têm menos de dois anos de observações."

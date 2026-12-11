@@ -85,7 +85,64 @@ def get_monthly_average(month_data):
     return None
 
 
-def forecast_average_series(yearly_data, forecast_year, target_months):
+def find_latest_period(yearly_data):
+    observed_periods = []
+    for year, monthly in yearly_data.items():
+        for month, month_data in monthly.items():
+            if month_data["trips_observed"] or month_data["passenger_entries"]:
+                observed_periods.append((year, month))
+
+    if not observed_periods:
+        raise ValueError("Não há meses com dados observados para iniciar a previsão.")
+
+    return max(
+        observed_periods,
+        key=lambda period: (
+            period[0] if period[0] is not None else -1,
+            MONTHS.index(period[1]),
+        ),
+    )
+
+
+def next_periods(last_period, count=3):
+    year, month = last_period
+    month_index = MONTHS.index(month)
+    periods = []
+
+    for _ in range(count):
+        month_index += 1
+        if month_index == len(MONTHS):
+            month_index = 0
+            if year is not None:
+                year += 1
+        periods.append((year, MONTHS[month_index]))
+
+    return periods
+
+
+def has_recent_month_history(yearly_data, target_period):
+    target_year, month = target_period
+    if target_year is None:
+        return any(
+            get_monthly_average(monthly[month]) is not None
+            for monthly in yearly_data.values()
+        )
+
+    reference_years = [
+        year
+        for year, monthly in yearly_data.items()
+        if year is not None
+        and year < target_year
+        and any(get_monthly_average(data) is not None for data in monthly.values())
+    ]
+    if not reference_years:
+        return False
+
+    reference_year = max(reference_years)
+    return get_monthly_average(yearly_data[reference_year][month]) is not None
+
+
+def forecast_average_series(yearly_data, target_periods):
     annual_levels = {}
     seasonal_ratios = {month: [] for month in MONTHS}
 
@@ -117,17 +174,17 @@ def forecast_average_series(yearly_data, forecast_year, target_months):
         for month, ratios in seasonal_ratios.items()
         if ratios
     }
-    if any(month not in indices for month in target_months):
-        missing = [month for month in target_months if month not in indices]
-        raise ValueError(
-            f"Não há dados históricos para estimar a média em: {', '.join(missing)}."
-        )
+    if not indices:
+        raise ValueError("Não há índices sazonais para estimar a média.")
 
     index_mean = sum(indices.values()) / len(indices)
-    indices = {month: index / index_mean for month, index in indices.items()}
+    indices = {
+        month: indices.get(month, index_mean) / index_mean
+        for month in MONTHS
+    }
 
     known_years = sorted(year for year in annual_levels if year is not None)
-    if len(known_years) >= 2 and forecast_year is not None:
+    if len(known_years) >= 2:
         x_values = [year - known_years[0] for year in known_years]
         log_levels = [math.log(annual_levels[year]) for year in known_years]
         x_mean = sum(x_values) / len(x_values)
@@ -140,37 +197,70 @@ def forecast_average_series(yearly_data, forecast_year, target_months):
             else 0
         )
         intercept = y_mean - slope * x_mean
-        future_level = math.exp(intercept + slope * (forecast_year - known_years[0]))
         method = "Índices sazonais multiplicativos com tendência log-linear"
     else:
-        latest_year = max(annual_levels, key=lambda year: -1 if year is None else year)
-        future_level = annual_levels[latest_year]
+        slope = 0
+        latest_year = max(
+            annual_levels,
+            key=lambda year: -1 if year is None else year,
+        )
+        intercept = math.log(annual_levels[latest_year])
         method = "Índices sazonais multiplicativos, sem tendência (um ciclo)"
 
     predictions = {
-        month: future_level * indices[month]
-        for month in target_months
+        (year, month): math.exp(
+            intercept
+            + slope * (year - known_years[0])
+        ) * indices[month]
+        if len(known_years) >= 2 and year is not None
+        else math.exp(intercept) * indices[month]
+        for year, month in target_periods
     }
     return {
         "predictions": predictions,
         "method": method,
         "seasonal_observations": {
-            month: len(seasonal_ratios[month]) for month in target_months
+            month: len(seasonal_ratios[month])
+            for _, month in target_periods
         },
     }
 
 
 def forecast_next_three_months(yearly_data):
-    numbered_years = [year for year in yearly_data if year is not None]
-    forecast_year = max(numbered_years) + 1 if numbered_years else None
-    target_months = MONTHS[:3]
+    latest_period = find_latest_period(yearly_data)
+    candidate_periods = next_periods(latest_period, count=24)
+    target_periods = []
+    skipped_periods = []
+    for period in candidate_periods:
+        if has_recent_month_history(yearly_data, period):
+            target_periods.append(period)
+            if len(target_periods) == 3:
+                break
+        else:
+            skipped_periods.append(period)
+
+    if not target_periods:
+        raise ValueError(
+            "Não há meses futuros com média histórica no ano de referência "
+            "para gerar uma previsão."
+        )
+
     average_model = forecast_average_series(
-        yearly_data, forecast_year, target_months
+        yearly_data, target_periods
     )
+    observed_years = [
+        year
+        for year, monthly in yearly_data.items()
+        if year is not None
+        and any(get_monthly_average(data) is not None for data in monthly.values())
+    ]
 
     return {
-        "year": forecast_year,
+        "last_observed_period": latest_period,
+        "periods": target_periods,
+        "skipped_periods": skipped_periods,
         "months": average_model["predictions"],
         "model": average_model,
-        "cycle_count": len(numbered_years) if numbered_years else len(yearly_data),
+        "cycle_count": len(observed_years) if observed_years else 1,
+        "requested_count": 3,
     }

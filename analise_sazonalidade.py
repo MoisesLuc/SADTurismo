@@ -19,7 +19,7 @@ def main():
     parser = argparse.ArgumentParser(
         description=(
             "Analisa os CSVs anuais no template mensal e prevê a média de passageiros "
-            "por viagem para os próximos três meses."
+            "por viagem para os três meses após o último mês com dados."
         )
     )
     parser.add_argument(
@@ -37,10 +37,12 @@ def main():
         project_folder = Path(__file__).resolve().parent
         csv_paths = find_csv_paths(args.csv_paths, project_folder)
         yearly_data = read_yearly_data(csv_paths)
-        available_years = [year for year in yearly_data if year is not None]
-        latest_year = max(available_years) if available_years else None
-        monthly = yearly_data[latest_year]
         forecast = forecast_next_three_months(yearly_data)
+        latest_year = forecast["last_observed_period"][0]
+        available_years = [year for year in yearly_data if year is not None]
+        if latest_year is None and available_years:
+            latest_year = max(available_years)
+        monthly = yearly_data[latest_year]
     except (OSError, UnicodeError, csv.Error, ValueError) as error:
         parser.error(str(error))
 
