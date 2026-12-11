@@ -35,8 +35,10 @@
     {% else %}
       <section class="forecast-panel" aria-labelledby="forecast-title">
         <div>
-          <p class="eyebrow">ÚLTIMO MÊS COM DADOS</p>
-          <h2 id="forecast-title">{{ latest_month }}</h2>
+          <p class="eyebrow">PREVISÃO DOS PRÓXIMOS TRÊS MESES</p>
+          {% if forecast_rows %}
+          <h2 id="forecast-title">A partir de {{ forecast_rows.0.month }} de {{ forecast_rows.0.year }}</h2>
+          {% endif %}
         </div>
         <div class="forecast-values">
           {% for item in forecast_rows %}

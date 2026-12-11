@@ -1,5 +1,7 @@
 import base64
 import csv
+import os
+import tempfile
 from io import BytesIO
 from pathlib import Path
 
@@ -9,7 +11,9 @@ matplotlib.use("Agg")
 
 import matplotlib.pyplot as plt
 from django.conf import settings
+from django.http import JsonResponse
 from django.shortcuts import render
+from django.views.decorators.http import require_POST
 
 from apresentacao import (
     plot_forecast,
@@ -26,6 +30,112 @@ from funcoes_gerais import (
 
 def home(request):
     return render(request, "dashboard/home.html")
+
+
+def _find_csvs_for_year(folder, year):
+    matching_paths = []
+    for path in folder.glob("*.csv"):
+        if not path.is_file():
+            continue
+
+        file_years = read_yearly_data([path])
+        if None in file_years:
+            raise ValueError(
+                f"O arquivo {path.name} não informa o ano; "
+                "não é possível verificar se há conflito."
+            )
+        if year in file_years:
+            if len(file_years) != 1:
+                raise ValueError(
+                    f"O arquivo {path.name} contém mais de um ano e não pode "
+                    "ser substituído como um único relatório anual."
+                )
+            matching_paths.append(path)
+
+    return matching_paths
+
+
+def _new_report_path(folder, year):
+    path = folder / f"relatorio_{year}.csv"
+    suffix = 2
+    while path.exists():
+        path = folder / f"relatorio_{year}_{suffix}.csv"
+        suffix += 1
+    return path
+
+
+@require_POST
+def upload_csv(request):
+    uploaded_file = request.FILES.get("file")
+    if uploaded_file is None:
+        return JsonResponse(
+            {"error": "Selecione um arquivo CSV para enviar."},
+            status=400,
+        )
+    if Path(uploaded_file.name).suffix.casefold() != ".csv":
+        return JsonResponse(
+            {"error": "O arquivo precisa ter a extensão .csv."},
+            status=400,
+        )
+
+    folder = Path(settings.BASE_DIR)
+    with tempfile.TemporaryDirectory(prefix=".upload-", dir=folder) as temp_dir:
+        temp_path = Path(temp_dir) / "relatorio.csv"
+        with temp_path.open("wb") as temp_file:
+            for chunk in uploaded_file.chunks():
+                temp_file.write(chunk)
+
+        try:
+            uploaded_years = read_yearly_data([temp_path])
+        except (UnicodeError, csv.Error, ValueError) as error:
+            return JsonResponse({"error": str(error)}, status=400)
+
+        if None in uploaded_years or len(uploaded_years) != 1:
+            return JsonResponse(
+                {
+                    "error": (
+                        "O arquivo precisa informar um único ano para que "
+                        "o sistema possa cadastrá-lo."
+                    )
+                },
+                status=400,
+            )
+
+        year = next(iter(uploaded_years))
+        try:
+            matching_paths = _find_csvs_for_year(folder, year)
+        except (UnicodeError, csv.Error, ValueError) as error:
+            return JsonResponse(
+                {"error": f"Não foi possível verificar os relatórios existentes: {error}"},
+                status=409,
+            )
+
+        replace_existing = request.POST.get("replace") == "true"
+        if matching_paths and not replace_existing:
+            return JsonResponse(
+                {
+                    "duplicate": True,
+                    "year": year,
+                },
+                status=409,
+            )
+
+        destination = (
+            matching_paths[0]
+            if matching_paths
+            else _new_report_path(folder, year)
+        )
+        os.replace(temp_path, destination)
+        for duplicate_path in matching_paths[1:]:
+            duplicate_path.unlink()
+
+    return JsonResponse(
+        {
+            "success": True,
+            "year": year,
+            "replaced": bool(matching_paths),
+        }
+    )
 
 
 def figure_data_uri(figure):

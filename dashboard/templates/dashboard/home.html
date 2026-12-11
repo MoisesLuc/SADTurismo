@@ -15,10 +15,91 @@
       <span class="brand-name">TURISMO <span>& EVENTOS</span></span>
     </a>
     <h1>Bem-vinda</h1>
-    <a class="button button-primary" href="{% url 'dashboard:analysis' %}">
-      Acessar análise
-      <span aria-hidden="true">→</span>
-    </a>
+    <div class="welcome-actions">
+      <button
+        class="button button-primary"
+        id="open-upload"
+        type="button"
+        aria-haspopup="dialog"
+        aria-controls="upload-dialog"
+      >
+        Inserir dados
+      </button>
+      <a class="button button-primary" href="{% url 'dashboard:analysis' %}">
+        Acessar análise
+        <span aria-hidden="true">→</span>
+      </a>
+    </div>
   </main>
+
+  <dialog class="upload-dialog" id="upload-dialog" aria-labelledby="upload-title">
+    <div class="upload-dialog-content">
+      <div class="upload-dialog-heading">
+        <div>
+          <p class="eyebrow">DADOS HISTÓRICOS</p>
+          <h2 id="upload-title">Inserir dados</h2>
+        </div>
+        <button class="upload-close" id="close-upload" type="button">Fechar</button>
+      </div>
+
+      <form
+        id="upload-form"
+        action="{% url 'dashboard:upload_csv' %}"
+        method="post"
+        enctype="multipart/form-data"
+      >
+        {% csrf_token %}
+        <section class="upload-stage" id="select-stage">
+          <p class="upload-instructions">Selecione o arquivo CSV anual para enviar.</p>
+          <div class="upload-file-picker">
+            <input
+              class="visually-hidden"
+              id="csv-file"
+              name="file"
+              type="file"
+              accept=".csv,text/csv"
+              aria-describedby="selected-file upload-status"
+            >
+            <button class="button button-file-select" id="choose-file" type="button">
+              Selecione o arquivo CSV
+            </button>
+            <p class="selected-file" id="selected-file">Nenhum arquivo selecionado</p>
+          </div>
+          <p class="upload-status" id="upload-status" role="status" aria-live="polite"></p>
+          <div class="upload-actions">
+            <button class="button button-modal-cancel" id="cancel-upload" type="button">
+              Cancelar
+            </button>
+            <button class="button button-primary" id="submit-upload" type="submit" disabled>
+              Enviar arquivo
+            </button>
+          </div>
+        </section>
+      </form>
+
+      <section class="upload-stage" id="replace-stage" hidden>
+        <p class="upload-instructions" id="replace-message"></p>
+        <div class="upload-actions">
+          <button class="button button-modal-cancel" id="cancel-replace" type="button">
+            Voltar
+          </button>
+          <button class="button button-primary" id="confirm-replace" type="button">
+            Substituir relatório
+          </button>
+        </div>
+      </section>
+
+      <section class="upload-stage" id="success-stage" hidden>
+        <p class="upload-instructions" id="success-message"></p>
+        <div class="upload-actions">
+          <button class="button button-primary" id="finish-upload" type="button">
+            Concluir
+          </button>
+        </div>
+      </section>
+    </div>
+  </dialog>
+
+  <script src="{% static 'dashboard/upload.js' %}" defer></script>
 </body>
 </html>
