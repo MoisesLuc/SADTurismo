@@ -168,14 +168,94 @@ def read_year_table_data(rows):
     return yearly_data
 
 
-def read_yearly_data(csv_path):
-    with csv_path.open(encoding="utf-8-sig", newline="") as file:
-        rows = list(csv.reader(file))
+def read_year_label(rows):
+    for row in rows:
+        for column_index, cell in enumerate(row):
+            normalized = normalize(cell)
+            if normalized.startswith("ano:"):
+                value = cell.split(":", 1)[1].strip()
+                if not value:
+                    value = next(
+                        (candidate.strip() for candidate in row[column_index + 1 :] if candidate.strip()),
+                        "",
+                    )
+                if not value:
+                    raise ValueError("A primeira linha precisa informar o ano, por exemplo: Ano:,2026.")
+                try:
+                    return int(value)
+                except ValueError as error:
+                    raise ValueError(f"Ano inválido: {value!r}.") from error
 
-    yearly_data = read_year_table_data(rows)
-    if yearly_data is not None:
-        return yearly_data
-    return {None: read_month_block_data(rows)}
+            if normalized == "ano":
+                value = next(
+                    (candidate.strip() for candidate in row[column_index + 1 :] if candidate.strip()),
+                    "",
+                )
+                if not value:
+                    raise ValueError("A primeira linha precisa informar o ano, por exemplo: Ano:,2026.")
+                try:
+                    return int(value)
+                except ValueError as error:
+                    raise ValueError(f"Ano inválido: {value!r}.") from error
+    return None
+
+
+def read_yearly_data(csv_paths):
+    yearly_data = {}
+    multiple_files = len(csv_paths) > 1
+
+    for csv_path in csv_paths:
+        try:
+            with csv_path.open(encoding="utf-8-sig", newline="") as file:
+                rows = list(csv.reader(file))
+
+            file_data = read_year_table_data(rows)
+            if file_data is None:
+                year = read_year_label(rows)
+                if multiple_files and year is None:
+                    raise ValueError(
+                        "Para combinar vários arquivos no formato mensal, cada CSV "
+                        "precisa informar o ano na primeira linha (Ano:,2026)."
+                    )
+                file_data = {year: read_month_block_data(rows)}
+        except (OSError, UnicodeError, csv.Error, ValueError) as error:
+            raise ValueError(f"{csv_path.name}: {error}") from error
+
+        for year, monthly in file_data.items():
+            if year in yearly_data:
+                raise ValueError(
+                    f"O ano {year} aparece em mais de um arquivo. "
+                    "Use apenas um CSV completo por ano."
+                )
+            yearly_data[year] = monthly
+
+    if not yearly_data:
+        raise ValueError("Nenhum CSV anual foi selecionado.")
+    return yearly_data
+
+
+def find_csv_paths(requested_paths, default_folder):
+    paths = []
+    sources = requested_paths or [default_folder]
+    for source in sources:
+        if source.is_dir():
+            paths.extend(sorted(source.glob("*.csv")))
+        elif source.is_file():
+            paths.append(source)
+        else:
+            raise FileNotFoundError(f"Arquivo ou pasta não encontrado: {source}")
+
+    unique_paths = []
+    seen = set()
+    for path in paths:
+        resolved = path.resolve()
+        if resolved not in seen:
+            unique_paths.append(resolved)
+            seen.add(resolved)
+
+    if not unique_paths:
+        raise ValueError("Não encontrei arquivos CSV na pasta informada.")
+    return unique_paths
 
 
 def floor_value(value):
@@ -630,25 +710,25 @@ def print_summary(monthly, year=None):
 def main():
     parser = argparse.ArgumentParser(
         description=(
-            "Analisa sazonalidade e prevê três meses. Aceita o CSV atual ou uma tabela "
-            "mensal com as colunas Ano, Mês, Passageiros e Viagens."
+            "Analisa os CSVs anuais no template mensal e prevê a média de passageiros "
+            "por viagem para os próximos três meses."
         )
     )
-    default_csv_path = Path(__file__).resolve().parent / "Análise SAD - Tabela Viagens.csv"
     parser.add_argument(
-        "csv_path",
-        nargs="?",
+        "csv_paths",
+        nargs="*",
         type=Path,
-        default=default_csv_path,
-        help="Caminho para o CSV (padrão: arquivo na pasta do projeto).",
+        help=(
+            "Um ou mais CSVs anuais, ou uma pasta contendo os CSVs "
+            "(padrão: todos os CSVs na pasta do projeto)."
+        ),
     )
     args = parser.parse_args()
 
-    if not args.csv_path.is_file():
-        parser.error(f"arquivo CSV não encontrado: {args.csv_path}")
-
     try:
-        yearly_data = read_yearly_data(args.csv_path)
+        project_folder = Path(__file__).resolve().parent
+        csv_paths = find_csv_paths(args.csv_paths, project_folder)
+        yearly_data = read_yearly_data(csv_paths)
         available_years = [year for year in yearly_data if year is not None]
         latest_year = max(available_years) if available_years else None
         monthly = yearly_data[latest_year]
