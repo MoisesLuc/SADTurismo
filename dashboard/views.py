@@ -39,6 +39,10 @@ def home(request):
     return render(request, "dashboard/home.html")
 
 
+def how_to_use(request):
+    return render(request, "dashboard/how_to_use.html")
+
+
 def _find_csvs_for_year(folder, year):
     matching_paths = []
     for path in folder.glob("*.csv"):

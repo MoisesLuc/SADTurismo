@@ -1,0 +1,122 @@
+{% load static %}
+<!doctype html>
+<html lang="pt-br">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#fffaf0">
+  <title>Como usar | LG Turismo</title>
+  <link rel="stylesheet" href="{% static 'dashboard/style.css' %}">
+</head>
+<body class="guide-page">
+  <header class="site-header">
+    <a class="brand" href="{% url 'dashboard:home' %}" aria-label="LG Turismo, início">
+      <span class="brand-mark">LG</span>
+      <span class="brand-name">TURISMO <span>& EVENTOS</span></span>
+    </a>
+    <a class="button button-quiet" href="{% url 'dashboard:home' %}">Início</a>
+  </header>
+
+  <main class="guide-content">
+    <div class="guide-heading">
+      <p class="eyebrow">LG TURISMO</p>
+      <h1>Como usar</h1>
+    </div>
+
+    <ol class="guide-steps">
+      <li class="guide-step">
+        <div class="guide-step-copy">
+          <span class="guide-step-number" aria-hidden="true">1</span>
+          <div>
+            <h2>Copie o modelo</h2>
+            <p>
+              <a
+                href="https://docs.google.com/spreadsheets/d/1YqiqKYQ9XQF0ZbAszjdsoIHpvqn2yUTQyH2JbqiDMd8/edit?usp=sharing"
+                target="_blank"
+                rel="noopener noreferrer"
+              >Abra o modelo disponibilizado</a> e, no Google Sheets, escolha
+              <strong>Arquivo → Fazer uma cópia</strong>.
+            </p>
+          </div>
+        </div>
+        <figure class="guide-figure">
+          <img
+            src="{% static 'dashboard/images/copiar-template.png' %}"
+            alt="No Google Sheets, abra o menu Arquivo e escolha Fazer uma cópia."
+            loading="lazy"
+          >
+        </figure>
+      </li>
+
+      <li class="guide-step">
+        <div class="guide-step-copy">
+          <span class="guide-step-number" aria-hidden="true">2</span>
+          <div>
+            <h2>Exporte como CSV</h2>
+            <p>
+              Na cópia preenchida, escolha
+              <strong>Arquivo → Baixar → Valores separados por vírgulas (.csv)</strong>.
+            </p>
+          </div>
+        </div>
+        <figure class="guide-figure">
+          <img
+            src="{% static 'dashboard/images/exportar-csv.png' %}"
+            alt="No Google Sheets, escolha Arquivo, Baixar e Valores separados por vírgulas (.csv)."
+            loading="lazy"
+          >
+        </figure>
+      </li>
+
+      <li class="guide-step">
+        <div class="guide-step-copy">
+          <span class="guide-step-number" aria-hidden="true">3</span>
+          <div>
+            <h2>Envie o arquivo</h2>
+            <p>
+              Volte à página inicial, clique em <strong>Inserir dados</strong> e
+              depois em <strong>Selecione o arquivo CSV</strong>. Escolha o CSV
+              que você exportou.
+            </p>
+          </div>
+        </div>
+        <div class="guide-gallery">
+          <figure class="guide-figure">
+            <img
+              src="{% static 'dashboard/images/inserir-dados.png' %}"
+              alt="Na página inicial, clique no botão Inserir dados."
+              loading="lazy"
+            >
+          </figure>
+          <figure class="guide-figure">
+            <img
+              src="{% static 'dashboard/images/selecionar-csv.png' %}"
+              alt="Na janela Inserir dados, clique em Selecione o arquivo CSV."
+              loading="lazy"
+            >
+          </figure>
+        </div>
+      </li>
+
+      <li class="guide-step">
+        <div class="guide-step-copy">
+          <span class="guide-step-number" aria-hidden="true">4</span>
+          <div>
+            <h2>Acesse a análise</h2>
+            <p>
+              Depois do envio, volte à página inicial e clique em
+              <strong>Acessar análise</strong>.
+            </p>
+          </div>
+        </div>
+      </li>
+    </ol>
+
+    <div class="guide-footer">
+      <a class="button button-primary" href="{% url 'dashboard:home' %}">
+        Voltar ao início
+      </a>
+    </div>
+  </main>
+</body>
+</html>
